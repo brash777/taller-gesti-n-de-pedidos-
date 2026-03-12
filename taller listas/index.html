@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrderFlux System · Gestión de Pedidos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Figtree:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0e1a;
+      --surface: #111827;
+      --surface2: #1a2235;
+      --border: #1e2d45;
+      --accent: #00e5ff;
+      --accent2: #ff6b6b;
+      --accent3: #7c3aed;
+      --accent4: #10b981;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Figtree', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    .flux-header {
+      background: linear-gradient(135deg, #0d1526 0%, #111827 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .flux-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.4rem;
+      letter-spacing: -0.5px;
+    }
+    .flux-logo span { color: var(--accent); }
+    .flux-badge {
+      background: var(--accent3);
+      color: white;
+      font-size: 0.7rem;
+      font-family: 'DM Mono', monospace;
+      padding: 3px 10px;
+      border-radius: 99px;
+      letter-spacing: 1px;
+    }
+
+    /* ── LAYOUT ── */
+    .flux-shell {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: calc(100vh - 62px);
+    }
+
+    /* ── SIDEBAR ── */
+    .flux-sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 0;
+    }
+    .sidebar-label {
+      font-size: 0.65rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 0 20px 8px;
+    }
+    .sidebar-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 20px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: 'Figtree', sans-serif;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+    .sidebar-btn:hover { background: var(--surface2); color: var(--text); }
+    .sidebar-btn.active {
+      background: rgba(0, 229, 255, 0.08);
+      color: var(--accent);
+      border-right: 2px solid var(--accent);
+    }
+    .sidebar-icon { font-size: 1rem; width: 20px; text-align: center; }
+    .sidebar-divider { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+    /* ── MAIN CONTENT ── */
+    .flux-main {
+      padding: 28px 32px;
+      overflow-y: auto;
+    }
+    .page-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.7rem;
+      margin-bottom: 4px;
+    }
+    .page-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── STATS GRID ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    /* ── FORM ── */
+    .flux-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .flux-form.single { grid-template-columns: 1fr; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+    }
+    .flux-input, .flux-select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-family: 'Figtree', sans-serif;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .flux-input:focus, .flux-select:focus { border-color: var(--accent); }
+    .flux-select option { background: var(--surface); }
+
+    /* ── BUTTONS ── */
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+    .btn-primary { background: var(--accent); color: #0b0e1a; }
+    .btn-primary:hover { filter: brightness(1.15); transform: translateY(-1px); }
+    .btn-danger { background: var(--accent2); color: white; }
+    .btn-danger:hover { filter: brightness(1.15); }
+    .btn-success { background: var(--accent4); color: white; }
+    .btn-success:hover { filter: brightness(1.15); }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sm { padding: 5px 10px; font-size: 0.75rem; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* ── TABLE / LIST ── */
+    .flux-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+    .flux-table th {
+      text-align: left;
+      padding: 8px 12px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+    }
+    .flux-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(30, 45, 69, 0.5);
+      vertical-align: middle;
+    }
+    .flux-table tr:hover td { background: var(--surface2); }
+
+    /* ── BADGES ── */
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 0.68rem;
+      font-family: 'DM Mono', monospace;
+      font-weight: 500;
+    }
+    .tag-cyan { background: rgba(0,229,255,0.1); color: var(--accent); border: 1px solid rgba(0,229,255,0.3); }
+    .tag-red { background: rgba(255,107,107,0.1); color: var(--accent2); border: 1px solid rgba(255,107,107,0.3); }
+    .tag-purple { background: rgba(124,58,237,0.15); color: #a78bfa; border: 1px solid rgba(124,58,237,0.3); }
+    .tag-green { background: rgba(16,185,129,0.1); color: var(--accent4); border: 1px solid rgba(16,185,129,0.3); }
+    .tag-amber { background: rgba(245,158,11,0.1); color: var(--warn); border: 1px solid rgba(245,158,11,0.3); }
+
+    /* ── LOG PANEL ── */
+    .log-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      max-height: 220px;
+      overflow-y: auto;
+      line-height: 1.8;
+    }
+    .log-entry { color: var(--accent4); }
+    .log-entry.error { color: var(--accent2); }
+    .log-entry.warn { color: var(--warn); }
+    .log-empty { color: var(--muted); text-align: center; padding: 20px 0; }
+
+    /* ── FLOW DIAGRAM MINI ── */
+    .flow-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .flow-node {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.75rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+    }
+    .flow-node.active-node { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.08); }
+    .flow-arrow { color: var(--muted); font-size: 0.8rem; }
+
+    /* ── PAGE SECTIONS ── */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* ── TOAST ── */
+    .toast-wrap {
+      position: fixed; bottom: 24px; right: 24px;
+      display: flex; flex-direction: column; gap: 8px; z-index: 999;
+    }
+    .toast {
+      background: var(--surface);
+      border: 1px solid var(--accent4);
+      color: var(--accent4);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      padding: 10px 16px;
+      border-radius: 8px;
+      animation: slideIn 0.3s ease;
+    }
+    @keyframes slideIn { from { transform: translateX(80px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+    }
+    .empty-state .ico { font-size: 2rem; margin-bottom: 8px; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 900px) {
+      .flux-shell { grid-template-columns: 1fr; }
+      .flux-sidebar { display: flex; flex-wrap: wrap; padding: 10px; border-right: none; border-bottom: 1px solid var(--border); }
+      .sidebar-label { display: none; }
+      .sidebar-btn { width: auto; border-right: none !important; border-bottom: 2px solid transparent; }
+      .sidebar-btn.active { border-bottom: 2px solid var(--accent); background: var(--surface2); }
+      .two-col { grid-template-columns: 1fr; }
+      .flux-form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="flux-header">
+  <div class="flux-logo">Order<span>Flux</span> System</div>
+  <div style="display:flex; align-items:center; gap:12px;">
+    <span style="font-size:0.8rem; color:var(--muted); font-family:'DM Mono',monospace;">Estructuras de Datos · Listas POO</span>
+    <span class="flux-badge">TYPESCRIPT</span>
+  </div>
+</header>
+
+<!-- LAYOUT -->
+<div class="flux-shell">
+
+  <!-- SIDEBAR -->
+  <nav class="flux-sidebar">
+    <div class="sidebar-label">Módulos</div>
+    <button class="sidebar-btn active" onclick="showPage('dashboard')"><span class="sidebar-icon">📊</span> Dashboard</button>
+    <button class="sidebar-btn" onclick="showPage('shipping')"><span class="sidebar-icon">📦</span> Shipping Nexus</button>
+    <button class="sidebar-btn" onclick="showPage('broker')"><span class="sidebar-icon">📋</span> Broker Vault</button>
+    <button class="sidebar-btn" onclick="showPage('overseer')"><span class="sidebar-icon">🔏</span> Overseer Chamber</button>
+    <button class="sidebar-btn" onclick="showPage('merchant')"><span class="sidebar-icon">🏪</span> Merchant Guild</button>
+    <button class="sidebar-btn" onclick="showPage('receiver')"><span class="sidebar-icon">✅</span> Receiver Post</button>
+    <hr class="sidebar-divider" />
+    <div class="sidebar-label">Operaciones</div>
+    <button class="sidebar-btn" onclick="showPage('listops')"><span class="sidebar-icon">🔧</span> Ops sobre Listas</button>
+    <button class="sidebar-btn" onclick="showPage('simulation')"><span class="sidebar-icon">▶️</span> Simulación</button>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="flux-main">
+
+    <!-- ═══════════ DASHBOARD ═══════════ -->
+    <div id="page-dashboard" class="section active">
+      <div class="page-title">📊 Dashboard General</div>
+      <div class="page-sub">// snapshot del sistema en tiempo real</div>
+
+      <div class="flow-row">
+        <div class="flow-node active-node">Shipping Nexus</div><div class="flow-arrow">→</div>
+        <div class="flow-node active-node">Broker Vault</div><div class="flow-arrow">→</div>
+        <div class="flow-node active-node">Overseer Chamber</div><div class="flow-arrow">→</div>
+        <div class="flow-node active-node">Merchant Guild</div><div class="flow-arrow">→</div>
+        <div class="flow-node active-node">Receiver Post</div>
+      </div>
+
+      <div id="stats-grid" class="stats-grid"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">📋 Requisiciones recientes</div>
+          <div id="dash-req-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📦 Órdenes activas</div>
+          <div id="dash-ord-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ SHIPPING ═══════════ -->
+    <div id="page-shipping" class="section">
+      <div class="page-title">📦 Shipping Nexus</div>
+      <div class="page-sub">// Lista: pendingRequisitions | dispatchedManifests</div>
+
+      <div class="card">
+        <div class="card-title">➕ Crear nueva Requisición</div>
+        <div class="flux-form">
+          <div class="form-group">
+            <label>Descripción del producto</label>
+            <input class="flux-input" id="req-label" placeholder="Ej: Laptops Dell XPS 15" />
+          </div>
+          <div class="form-group">
+            <label>Valor estimado ($)</label>
+            <input class="flux-input" id="req-value" type="number" placeholder="4500000" />
+          </div>
+          <div class="form-group">
+            <label>Urgencia</label>
+            <select class="flux-select" id="req-urgency">
+              <option value="high">Alta</option>
+              <option value="medium">Media</option>
+              <option value="low">Baja</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addRequisition()">Crear Requisición</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 Lista de Requisiciones Pendientes</div>
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button class="btn btn-ghost btn-sm" onclick="sortRequisitionsByUrgency()">🔀 Ordenar por Urgencia</button>
+          <button class="btn btn-ghost btn-sm" onclick="filterHighUrgency()">🔴 Solo Alta Urgencia</button>
+          <button class="btn btn-ghost btn-sm" onclick="refreshShipping()">🔄 Refrescar</button>
+        </div>
+        <div id="req-list-container"></div>
+        <div style="margin-top:12px; font-family:'DM Mono',monospace; font-size:0.78rem; color:var(--muted);">
+          Valor total: <span id="req-total-value" style="color:var(--accent4);">$0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ BROKER ═══════════ -->
+    <div id="page-broker" class="section">
+      <div class="page-title">📋 Broker Vault</div>
+      <div class="page-sub">// Lista: rfqQueue | processedDockets</div>
+
+      <div class="card">
+        <div class="card-title">➕ Crear Docket de Cotización</div>
+        <div class="flux-form">
+          <div class="form-group">
+            <label>Seleccionar Requisición</label>
+            <select class="flux-select" id="broker-req-select"></select>
+          </div>
+          <div class="form-group">
+            <label>Proveedor / Vendor</label>
+            <input class="flux-input" id="broker-vendor" placeholder="Ej: TechCorp SAS" />
+          </div>
+          <div class="form-group">
+            <label>¿Necesita revisión del supervisor?</label>
+            <select class="flux-select" id="broker-review">
+              <option value="true">Sí</option>
+              <option value="false">No</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addDocket()">Crear Docket RFQ</button>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">📥 Cola RFQ Pendiente</div>
+          <div id="rfq-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">✅ Dockets Procesados</div>
+          <div id="processed-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ OVERSEER ═══════════ -->
+    <div id="page-overseer" class="section">
+      <div class="page-title">🔏 Overseer Chamber</div>
+      <div class="page-sub">// Lista: pendingStamps | evaluationLog | rejectionLog</div>
+
+      <div class="card">
+        <div class="card-title">⚖️ Evaluar Docket de Cotización</div>
+        <div class="flux-form">
+          <div class="form-group">
+            <label>Seleccionar Docket</label>
+            <select class="flux-select" id="overseer-docket-select"></select>
+          </div>
+          <div class="form-group">
+            <label>Veredicto</label>
+            <select class="flux-select" id="overseer-verdict">
+              <option value="approved">Aprobado</option>
+              <option value="rejected">Rechazado</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nota del supervisor</label>
+            <input class="flux-input" id="overseer-note" placeholder="Ej: Dentro del presupuesto permitido" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="evaluateDocket()">Emitir Stamp</button>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">✅ Aprobados <span id="approval-rate" style="font-weight:400; font-size:0.75rem; color:var(--accent4);"></span></div>
+          <div id="approved-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">❌ Rechazados</div>
+          <div id="rejected-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ MERCHANT ═══════════ -->
+    <div id="page-merchant" class="section">
+      <div class="page-title">🏪 Merchant Guild</div>
+      <div class="page-sub">// Lista: incomingQuotations | activeOrders | invoiceRegistry</div>
+
+      <div class="card">
+        <div class="card-title">🛒 Forjar Orden desde Cotización Aprobada</div>
+        <div class="flux-form">
+          <div class="form-group">
+            <label>Seleccionar Docket Aprobado</label>
+            <select class="flux-select" id="merchant-docket-select"></select>
+          </div>
+          <div class="form-group">
+            <label>Bodega destino</label>
+            <input class="flux-input" id="merchant-warehouse" placeholder="Ej: Bodega Central Norte" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="forgeOrder()">Forjar Orden</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📦 Órdenes Activas</div>
+        <div id="orders-list"></div>
+        <div style="margin-top:12px; font-family:'DM Mono',monospace; font-size:0.78rem; color:var(--muted);">
+          Ingresos totales: <span id="total-revenue" style="color:var(--accent4);">$0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🧾 Registro de Facturas</div>
+        <div id="invoices-list"></div>
+      </div>
+    </div>
+
+    <!-- ═══════════ RECEIVER ═══════════ -->
+    <div id="page-receiver" class="section">
+      <div class="page-title">✅ Receiver Post</div>
+      <div class="page-sub">// Lista: awaitingDeliveries | completedManifests</div>
+
+      <div class="card">
+        <div class="card-title">📬 Confirmar Recepción de Pedido</div>
+        <div class="flux-form">
+          <div class="form-group">
+            <label>Orden en espera</label>
+            <select class="flux-select" id="receiver-order-select"></select>
+          </div>
+          <div class="form-group">
+            <label>Código del agente receptor</label>
+            <input class="flux-input" id="receiver-agent" placeholder="Ej: RCV-007" />
+          </div>
+          <div class="form-group">
+            <label>Condición del paquete</label>
+            <select class="flux-select" id="receiver-condition">
+              <option value="intact">Intacto</option>
+              <option value="damaged">Dañado</option>
+              <option value="partial">Parcial</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="confirmReceipt()">Confirmar Recepción</button>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">⏳ En Espera</div>
+          <div id="awaiting-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📋 Manifiestos Completados</div>
+          <div id="manifests-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ LIST OPS ═══════════ -->
+    <div id="page-listops" class="section">
+      <div class="page-title">🔧 Operaciones sobre Listas</div>
+      <div class="page-sub">// NexusQueue: enqueue, dequeue, filter, map, sort, reduce, splice, hunt...</div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">🔍 Buscar en Listas (hunt)</div>
+          <div class="flux-form single">
+            <div class="form-group">
+              <label>Buscar por ID o texto</label>
+              <input class="flux-input" id="search-query" placeholder="Ej: REQ- o QD- o ORD-" />
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="huntItems()">Ejecutar búsqueda</button>
+          <div id="search-results" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📊 Reduce / Estadísticas</div>
+          <div style="display:flex; flex-direction:column; gap:8px; font-family:'DM Mono',monospace; font-size:0.82rem;">
+            <div>Valor total requisiciones: <span id="stat-req-total" style="color:var(--accent);">$0</span></div>
+            <div>Valor total órdenes: <span id="stat-ord-total" style="color:var(--accent);">$0</span></div>
+            <div>Valor total facturas: <span id="stat-inv-total" style="color:var(--accent);">$0</span></div>
+            <div>Tasa de aprobación: <span id="stat-approval" style="color:var(--accent4);">0%</span></div>
+            <div>Órdenes finalizadas: <span id="stat-finalized" style="color:var(--accent4);">0</span></div>
+          </div>
+          <button class="btn btn-ghost btn-sm" style="margin-top:12px;" onclick="refreshStats()">🔄 Actualizar stats</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🗂️ Map → Exportar Labels</div>
+          <p style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">Mapea la lista de órdenes activas para extraer solo los labels.</p>
+          <button class="btn btn-ghost" onclick="mapOrderLabels()">Ejecutar mapVault()</button>
+          <div id="map-result" style="margin-top:12px; font-family:'DM Mono',monospace; font-size:0.75rem; color:var(--accent4);"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🔀 Sort → Requisiciones por valor</div>
+          <p style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">Ordena la lista de requisiciones por valor descendente.</p>
+          <button class="btn btn-ghost" onclick="sortByValue()">Ejecutar sortVault()</button>
+          <div id="sort-result" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⚙️ Filter → Solo órdenes activas</div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>Filtrar por etapa</label>
+            <select class="flux-select" id="filter-stage">
+              <option value="pending_review">pending_review</option>
+              <option value="seller_processing">seller_processing</option>
+              <option value="invoice_ready">invoice_ready</option>
+              <option value="dispatched">dispatched</option>
+              <option value="finalized">finalized</option>
+            </select>
+          </div>
+          <button class="btn btn-ghost" onclick="filterByStage()">Ejecutar filterVault()</button>
+          <div id="filter-result" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🗑️ Splice → Eliminar de lista</div>
+          <div class="flux-form single">
+            <div class="form-group">
+              <label>ID de requisición a eliminar</label>
+              <input class="flux-input" id="splice-id" placeholder="Ej: REQ-..." />
+            </div>
+          </div>
+          <button class="btn btn-danger" onclick="spliceRequisition()">Ejecutar spliceRemove()</button>
+          <div id="splice-result" style="margin-top:8px; font-family:'DM Mono',monospace; font-size:0.75rem;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ SIMULATION ═══════════ -->
+    <div id="page-simulation" class="section">
+      <div class="page-title">▶️ Simulación del Flujo Completo</div>
+      <div class="page-sub">// Ejecuta el ciclo completo: requisición → cotización → aprobación → orden → entrega</div>
+
+      <div class="card">
+        <div class="card-title">🚀 Lanzar Simulación Automática</div>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:16px;">
+          Ejecuta el método <code style="color:var(--accent); font-family:'DM Mono',monospace;">runFullCycleDemo()</code> del <strong>FluxOrchestrator</strong>. Crea datos de prueba y los hace pasar por todos los módulos automáticamente.
+        </p>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="runSimulation()">▶ Ejecutar ciclo completo</button>
+          <button class="btn btn-ghost" onclick="runMultipleSimulations()">⚡ x5 Simulaciones</button>
+          <button class="btn btn-danger" onclick="clearAll()">🗑️ Limpiar todo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📟 Log de Ejecución</div>
+        <div id="sim-log" class="log-panel">
+          <div class="log-empty"><div class="ico">⚡</div>Listo para ejecutar simulación...</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- TYPESCRIPT LÓGICA (compilada inline para VS Code)  -->
+<!-- ═══════════════════════════════════════════════════ -->
+<script>
+// ─────────────────────────────────────────────
+// NexusQueue<T> - Lista genérica con operaciones
+// ─────────────────────────────────────────────
+class NexusQueue {
+  constructor(vaultLabel) {
+    this.vaultItems = [];
+    this.vaultLabel = vaultLabel;
+  }
+  enqueueItem(item) { this.vaultItems.push(item); }
+  dequeueItem() { return this.vaultItems.shift(); }
+  spliceInsert(index, item) { this.vaultItems.splice(index, 0, item); }
+  spliceRemove(index) { const r = this.vaultItems.splice(index, 1); return r.length > 0 ? r[0] : undefined; }
+  huntItem(predicate) { return this.vaultItems.find(predicate); }
+  filterVault(predicate) { return this.vaultItems.filter(predicate); }
+  mapVault(transform) { return this.vaultItems.map(transform); }
+  sortVault(compareFn) { this.vaultItems.sort(compareFn); }
+  reduceVault(reducer, initial) { return this.vaultItems.reduce(reducer, initial); }
+  peekAll() { return [...this.vaultItems]; }
+  vaultSize() { return this.vaultItems.length; }
+  purgeVault() { this.vaultItems = []; }
+  containsItem(predicate) { return this.vaultItems.some(predicate); }
+  fetchByIndex(index) { return this.vaultItems[index]; }
+  getLabel() { return this.vaultLabel; }
+}
+
+// ─────────────────────────────────────────────
+// ACTORES
+// ─────────────────────────────────────────────
+class ShippingNexus {
+  constructor() {
+    this.pendingRequisitions = new NexusQueue("Shipping - Requisitions");
+    this.dispatchedManifests = new NexusQueue("Shipping - Manifests");
+  }
+  craftRequisition(label, value, urgency) {
+    const req = {
+      tradeableId: `REQ-${Date.now()}-${Math.floor(Math.random()*999)}`,
+      tradeableLabel: label,
+      tradeableValue: value,
+      requestedBy: "ShippingNexus",
+      requisitionDate: new Date().toLocaleDateString("es-CO"),
+      urgencyRank: urgency,
+    };
+    this.pendingRequisitions.enqueueItem(req);
+    return req;
+  }
+  sortRequisitionsByUrgency() {
+    const w = { high: 0, medium: 1, low: 2 };
+    this.pendingRequisitions.sortVault((a, b) => w[a.urgencyRank] - w[b.urgencyRank]);
+  }
+  getTotalRequisitionValue() {
+    return this.pendingRequisitions.reduceVault((s, r) => s + r.tradeableValue, 0);
+  }
+}
+
+class BrokerVault {
+  constructor() {
+    this.rfqQueue = new NexusQueue("Broker - RFQ Queue");
+    this.processedDockets = new NexusQueue("Broker - Processed");
+  }
+  buildQuotationDocket(req, vendor, needsReview) {
+    const docket = {
+      tradeableId: `QD-${Date.now()}-${Math.floor(Math.random()*999)}`,
+      tradeableLabel: `Cotización: ${req.tradeableLabel}`,
+      tradeableValue: req.tradeableValue * 1.15,
+      linkedRequisitionId: req.tradeableId,
+      quotedByVendor: vendor,
+      quotationExpiry: new Date(Date.now() + 7*86400000).toLocaleDateString("es-CO"),
+      requiresSupervisorStamp: needsReview,
+    };
+    this.rfqQueue.enqueueItem(docket);
+    return docket;
+  }
+  markAsProcessed(docketId) {
+    const idx = this.rfqQueue.peekAll().findIndex(d => d.tradeableId === docketId);
+    if (idx !== -1) {
+      const removed = this.rfqQueue.spliceRemove(idx);
+      if (removed) this.processedDockets.enqueueItem(removed);
+    }
+  }
+  getDocketsNeedingReview() { return this.rfqQueue.filterVault(d => d.requiresSupervisorStamp); }
+}
+
+class OverseerChamber {
+  constructor() {
+    this.pendingStamps = new NexusQueue("Overseer - Pending Stamps");
+    this.evaluationLog = new NexusQueue("Overseer - Approved");
+    this.rejectionLog  = new NexusQueue("Overseer - Rejected");
+  }
+  evaluateDocket(docket, verdict, note) {
+    const stamp = {
+      stampId: `STAMP-${Date.now()}`,
+      stampedByAgent: "OverseerChamber",
+      stampedAt: new Date().toLocaleDateString("es-CO"),
+      verdict, stampNote: note,
+    };
+    this.pendingStamps.enqueueItem(stamp);
+    if (verdict === "approved") this.evaluationLog.enqueueItem(docket);
+    else this.rejectionLog.enqueueItem(docket);
+    return stamp;
+  }
+  getApprovalRate() {
+    const a = this.evaluationLog.vaultSize();
+    const t = a + this.rejectionLog.vaultSize();
+    return t === 0 ? 0 : Math.round((a/t)*100);
+  }
+}
+
+class MerchantGuild {
+  constructor() {
+    this.incomingQuotations = new NexusQueue("Merchant - Incoming Quotations");
+    this.activeOrders       = new NexusQueue("Merchant - Active Orders");
+    this.invoiceRegistry    = new NexusQueue("Merchant - Invoice Registry");
+  }
+  receiveQuotation(docket) { this.incomingQuotations.enqueueItem(docket); }
+  forgeOrder(docket, warehouse) {
+    const order = {
+      tradeableId: `ORD-${Date.now()}-${Math.floor(Math.random()*999)}`,
+      tradeableLabel: `Orden: ${docket.tradeableLabel}`,
+      tradeableValue: docket.tradeableValue,
+      originQuotationId: docket.tradeableId,
+      destinationWarehouse: warehouse,
+      orderBatchCode: `BATCH-${Math.random().toString(36).substring(2,7).toUpperCase()}`,
+      currentStageTag: "pending_review",
+    };
+    this.activeOrders.enqueueItem(order);
+    return order;
+  }
+  advanceOrderStage(orderId) {
+    const flow = ["pending_review","seller_processing","invoice_ready","dispatched","finalized"];
+    const order = this.activeOrders.huntItem(o => o.tradeableId === orderId);
+    if (order) {
+      const idx = flow.indexOf(order.currentStageTag);
+      if (idx < flow.length - 1) order.currentStageTag = flow[idx + 1];
+    }
+    return order;
+  }
+  registerInvoice(order, collector) {
+    const ledger = {
+      ledgerId: `INV-${Date.now()}`,
+      boundOrderId: order.tradeableId,
+      invoiceAmount: order.tradeableValue,
+      paymentCollectedBy: collector,
+      ledgerClosedAt: new Date().toLocaleDateString("es-CO"),
+    };
+    this.invoiceRegistry.enqueueItem(ledger);
+    return ledger;
+  }
+  getOrdersByStage(stage) { return this.activeOrders.filterVault(o => o.currentStageTag === stage); }
+  getTotalRevenue() { return this.invoiceRegistry.reduceVault((s, i) => s + i.invoiceAmount, 0); }
+}
+
+class ReceiverPost {
+  constructor() {
+    this.awaitingDeliveries = new NexusQueue("Receiver - Awaiting");
+    this.completedManifests = new NexusQueue("Receiver - Completed Manifests");
+  }
+  registerAwaitingOrder(order) { this.awaitingDeliveries.enqueueItem(order); }
+  confirmReceipt(order, agentCode, condition) {
+    const manifest = {
+      manifestId: `MAN-${Date.now()}`,
+      manifestOrderId: order.tradeableId,
+      receivingAgentCode: agentCode,
+      receivedAt: new Date().toLocaleDateString("es-CO"),
+      conditionReport: condition,
+    };
+    this.completedManifests.enqueueItem(manifest);
+    const idx = this.awaitingDeliveries.peekAll().findIndex(o => o.tradeableId === order.tradeableId);
+    if (idx !== -1) this.awaitingDeliveries.spliceRemove(idx);
+    return manifest;
+  }
+}
+
+class FluxOrchestrator {
+  constructor() {
+    this.shippingDept = new ShippingNexus();
+    this.brokerDept   = new BrokerVault();
+    this.overseerDept = new OverseerChamber();
+    this.merchantDept = new MerchantGuild();
+    this.receiverDept = new ReceiverPost();
+  }
+  runFullCycleDemo(productName, value, vendor) {
+    const log = [];
+    const req = this.shippingDept.craftRequisition(productName || "Laptops Dell XPS 15", value || 4500000, "high");
+    log.push(`✅ [ShippingNexus] Requisición creada: ${req.tradeableId}`);
+    const docket = this.brokerDept.buildQuotationDocket(req, vendor || "TechCorp SAS", true);
+    log.push(`📋 [BrokerVault] Docket RFQ creado: ${docket.tradeableId} | Vendor: ${docket.quotedByVendor}`);
+    const stamp = this.overseerDept.evaluateDocket(docket, "approved", "Dentro del presupuesto permitido");
+    log.push(`🔏 [OverseerChamber] Stamp emitido: ${stamp.stampId} | Veredicto: ${stamp.verdict}`);
+    this.merchantDept.receiveQuotation(docket);
+    const order = this.merchantDept.forgeOrder(docket, "Bodega Central Norte");
+    log.push(`📦 [MerchantGuild] Orden forjada: ${order.tradeableId} | Batch: ${order.orderBatchCode}`);
+    this.merchantDept.advanceOrderStage(order.tradeableId);
+    this.merchantDept.advanceOrderStage(order.tradeableId);
+    log.push(`🔄 [MerchantGuild] Orden avanzada → etapa: ${order.currentStageTag}`);
+    const ledger = this.merchantDept.registerInvoice(order, "AgenteCobrador01");
+    log.push(`🧾 [MerchantGuild] Factura: ${ledger.ledgerId} | $${ledger.invoiceAmount.toLocaleString()}`);
+    this.receiverDept.registerAwaitingOrder(order);
+    const manifest = this.receiverDept.confirmReceipt(order, "RCV-007", "intact");
+    log.push(`✔️ [ReceiverPost] Entrega confirmada: ${manifest.manifestId} | ${manifest.conditionReport}`);
+    return log;
+  }
+}
+
+// ─────────────────────────────────────────────
+// INSTANCIA GLOBAL
+// ─────────────────────────────────────────────
+const orchestrator = new FluxOrchestrator();
+
+// ─────────────────────────────────────────────
+// NAVEGACIÓN
+// ─────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`page-${id}`).classList.add('active');
+  const btns = document.querySelectorAll('.sidebar-btn');
+  btns.forEach(b => { if (b.getAttribute('onclick').includes(id)) b.classList.add('active'); });
+  if (id === 'dashboard') refreshDashboard();
+  if (id === 'shipping') refreshShipping();
+  if (id === 'broker') refreshBroker();
+  if (id === 'overseer') refreshOverseer();
+  if (id === 'merchant') refreshMerchant();
+  if (id === 'receiver') refreshReceiver();
+  if (id === 'listops') refreshStats();
+}
+
+// ─────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────
+function toast(msg) {
+  const wrap = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ─────────────────────────────────────────────
+// HELPERS RENDER
+// ─────────────────────────────────────────────
+function urgencyTag(u) {
+  const map = { high: 'tag-red', medium: 'tag-amber', low: 'tag-cyan' };
+  const labels = { high: 'Alta', medium: 'Media', low: 'Baja' };
+  return `<span class="tag ${map[u]}">${labels[u]}</span>`;
+}
+function stageTag(s) {
+  const map = {
+    pending_review: 'tag-amber', seller_processing: 'tag-purple',
+    invoice_ready: 'tag-cyan', dispatched: 'tag-green', finalized: 'tag-green'
+  };
+  return `<span class="tag ${map[s] || 'tag-cyan'}">${s}</span>`;
+}
+function emptyState(msg) {
+  return `<div class="empty-state"><div class="ico">📭</div>${msg}</div>`;
+}
+function renderTable(headers, rows) {
+  if (!rows.length) return emptyState('Lista vacía');
+  return `<table class="flux-table">
+    <thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${rows.join('')}</tbody>
+  </table>`;
+}
+
+// ─────────────────────────────────────────────
+// DASHBOARD
+// ─────────────────────────────────────────────
+function refreshDashboard() {
+  const s = orchestrator;
+  const stats = [
+    { num: s.shippingDept.pendingRequisitions.vaultSize(), label: 'Requisiciones' },
+    { num: s.brokerDept.rfqQueue.vaultSize(), label: 'RFQ Queue' },
+    { num: s.overseerDept.evaluationLog.vaultSize(), label: 'Aprobadas' },
+    { num: s.merchantDept.activeOrders.vaultSize(), label: 'Órdenes Activas' },
+    { num: s.merchantDept.invoiceRegistry.vaultSize(), label: 'Facturas' },
+    { num: s.receiverDept.completedManifests.vaultSize(), label: 'Entregas' },
+    { num: s.overseerDept.getApprovalRate() + '%', label: 'Tasa Aprob.' },
+    { num: '$' + s.merchantDept.getTotalRevenue().toLocaleString(), label: 'Ingresos' },
+  ];
+  document.getElementById('stats-grid').innerHTML = stats.map(s =>
+    `<div class="stat-box"><div class="stat-num">${s.num}</div><div class="stat-label">${s.label}</div></div>`
+  ).join('');
+
+  const reqs = s.shippingDept.pendingRequisitions.peekAll().slice(-5).reverse();
+  document.getElementById('dash-req-list').innerHTML = renderTable(
+    ['ID', 'Producto', 'Urgencia'],
+    reqs.map(r => `<tr><td><code style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--muted);">${r.tradeableId.substring(0,15)}...</code></td><td>${r.tradeableLabel}</td><td>${urgencyTag(r.urgencyRank)}</td></tr>`)
+  );
+
+  const orders = s.merchantDept.activeOrders.peekAll().slice(-5).reverse();
+  document.getElementById('dash-ord-list').innerHTML = renderTable(
+    ['ID', 'Etapa', 'Valor'],
+    orders.map(o => `<tr><td><code style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--muted);">${o.tradeableId.substring(0,15)}...</code></td><td>${stageTag(o.currentStageTag)}</td><td style="color:var(--accent4);">$${o.tradeableValue.toLocaleString()}</td></tr>`)
+  );
+}
+
+// ─────────────────────────────────────────────
+// SHIPPING
+// ─────────────────────────────────────────────
+function addRequisition() {
+  const label = document.getElementById('req-label').value.trim();
+  const value = parseFloat(document.getElementById('req-value').value) || 0;
+  const urgency = document.getElementById('req-urgency').value;
+  if (!label) { toast('⚠️ Ingresa una descripción'); return; }
+  orchestrator.shippingDept.craftRequisition(label, value, urgency);
+  document.getElementById('req-label').value = '';
+  document.getElementById('req-value').value = '';
+  refreshShipping();
+  toast('✅ Requisición creada con éxito');
+}
+function refreshShipping() {
+  const reqs = orchestrator.shippingDept.pendingRequisitions.peekAll();
+  document.getElementById('req-list-container').innerHTML = renderTable(
+    ['ID', 'Descripción', 'Valor', 'Urgencia', 'Fecha'],
+    reqs.map(r => `<tr>
+      <td><code style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--muted);">${r.tradeableId}</code></td>
+      <td>${r.tradeableLabel}</td>
+      <td style="color:var(--accent4);">$${r.tradeableValue.toLocaleString()}</td>
+      <td>${urgencyTag(r.urgencyRank)}</td>
+      <td style="color:var(--muted);font-size:0.78rem;">${r.requisitionDate}</td>
+    </tr>`)
+  );
+  document.getElementById('req-total-value').textContent = '$' + orchestrator.shippingDept.getTotalRequisitionValue().toLocaleString();
+}
+function sortRequisitionsByUrgency() {
+  orchestrator.shippingDept.sortRequisitionsByUrgency();
+  refreshShipping();
+  toast('🔀 Ordenado por urgencia');
+}
+function filterHighUrgency() {
+  const reqs = orchestrator.shippingDept.pendingRequisitions.filterVault(r => r.urgencyRank === 'high');
+  document.getElementById('req-list-container').innerHTML = renderTable(
+    ['ID', 'Descripción', 'Valor', 'Urgencia'],
+    reqs.map(r => `<tr>
+      <td><code style="font-family:'DM Mono',monospace;font-size:0.72rem;">${r.tradeableId}</code></td>
+      <td>${r.tradeableLabel}</td>
+      <td style="color:var(--accent4);">$${r.tradeableValue.toLocaleString()}</td>
+      <td>${urgencyTag(r.urgencyRank)}</td>
+    </tr>`)
+  );
+  toast(`🔴 Mostrando ${reqs.length} requisiciones de alta urgencia`);
+}
+
+// ─────────────────────────────────────────────
+// BROKER
+// ─────────────────────────────────────────────
+function refreshBroker() {
+  const reqs = orchestrator.shippingDept.pendingRequisitions.peekAll();
+  const sel = document.getElementById('broker-req-select');
+  sel.innerHTML = reqs.length
+    ? reqs.map(r => `<option value="${r.tradeableId}">${r.tradeableLabel}</option>`).join('')
+    : '<option>No hay requisiciones</option>';
+  sel.dataset.map = JSON.stringify(Object.fromEntries(reqs.map(r => [r.tradeableId, r])));
+
+  const rfq = orchestrator.brokerDept.rfqQueue.peekAll();
+  document.getElementById('rfq-list').innerHTML = renderTable(
+    ['ID', 'Label', 'Vendor', 'Revisión'],
+    rfq.map(d => `<tr>
+      <td><code style="font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted);">${d.tradeableId.substring(0,18)}...</code></td>
+      <td style="font-size:0.8rem;">${d.tradeableLabel}</td>
+      <td>${d.quotedByVendor}</td>
+      <td>${d.requiresSupervisorStamp ? '<span class="tag tag-amber">Sí</span>' : '<span class="tag tag-green">No</span>'}</td>
+    </tr>`)
+  );
+
+  const proc = orchestrator.brokerDept.processedDockets.peekAll();
+  document.getElementById('processed-list').innerHTML = renderTable(
+    ['ID', 'Label', 'Valor'],
+    proc.map(d => `<tr>
+      <td><code style="font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted);">${d.tradeableId.substring(0,18)}...</code></td>
+      <td style="font-size:0.8rem;">${d.tradeableLabel}</td>
+      <td style="color:var(--accent4);">$${d.tradeableValue.toLocaleString()}</td>
+    </tr>`)
+  );
+}
+function addDocket() {
+  const sel = document.getElementById('broker-req-select');
+  const mapRaw = sel.dataset.map;
+  const vendor = document.getElementById('broker-vendor').value.trim();
+  const needsReview = document.getElementById('broker-review').value === 'true';
+  if (!mapRaw || !vendor) { toast('⚠️ Completa todos los campos'); return; }
+  const reqMap = JSON.parse(mapRaw);
+  const req = reqMap[sel.value];
+  if (!req) { toast('⚠️ Selecciona una requisición válida'); return; }
+  orchestrator.brokerDept.buildQuotationDocket(req, vendor, needsReview);
+  document.getElementById('broker-vendor').value = '';
+  refreshBroker();
+  toast('📋 Docket RFQ creado');
+}
+
+// ─────────────────────────────────────────────
+// OVERSEER
+// ─────────────────────────────────────────────
+function refreshOverseer() {
+  const rfq = orchestrator.brokerDept.rfqQueue.peekAll();
+  const dsel = document.getElementById('overseer-docket-select');
+  dsel.innerHTML = rfq.length
+    ? rfq.map(d => `<option value="${d.tradeableId}">${d.tradeableLabel}</option>`).join('')
+    : '<option>No hay dockets pendientes</option>';
+  dsel.dataset.map = JSON.stringify(Object.fromEntries(rfq.map(d => [d.tradeableId, d])));
+
+  const approved = orchestrator.overseerDept.evaluationLog.peekAll();
+  document.getElementById('approved-list').innerHTML = renderTable(
+    ['ID', 'Label', 'Valor'],
+    approved.map(d => `<tr>
+      <td><code style="font-family:'DM Mono',monospace;font-size:0.68rem;">${d.tradeableId.substring(0,16)}...</code></td>
+      <td style="font-size:0.8rem;">${d.tradeableLabel}</td>
+      <td style="color:var(--accent4);">$${d.tradeableValue.toLocaleString()}</td>
+    </tr>`)
+  );
+
+  const rejected = orchestrator.overseerDept.rejectionLog.peekAll();
+  document.getElementById('rejected-list').innerHTML = renderTable(
+    ['ID', 'Label'],
+    rejected.map(d => `<tr>
+      <td><code style="font-family:'DM Mono',monospace;font-size:0.68rem;">${d.tradeableId.substring(0,16)}...</code></td>
+      <td style="font-size:0.8rem;">${d.tradeableLabel}</td>
+    </tr>`)
+  );
+
+  document.getElementById('approval-rate').textContent = `· Tasa: ${orchestrator.overseerDept.getApprovalRate()}%`;
+}
+function evaluateDocket() {
+  const sel = document.getElementById('overseer-docket-select');
+  const verdict = document.getElementById('overseer-verdict').value;
+  const note    = document.getElementById('overseer-note').value.trim();
+  const mapRaw  = sel.dataset.map;
+  if (!mapRaw || !note) { toast('⚠️ Completa todos los campos'); return; }
+  const docketMap = JSON.parse(mapRaw);
+  const docket = docketMap[sel.value];
+  if (!docket) { toast('⚠️ No hay dockets para evaluar'); return; }
+  orchestrator.overseerDept.evaluateDocket(docket, verdict, note);
+  orchestrator.brokerDept.markAsProcessed(docket.tradeableId);
+  document.getElementById('overseer-note').value = '';
+  refreshOverseer();
+  refreshBroker();
+  toast(`🔏 Stamp emitido: ${verdict.toUpperCase()}`);
+}
+
+// ─────────────────────────────────────────────
+// MERCHANT
+// ─────────────────────────────────────────────
+function refreshMerchant() {
+  const approved = orchestrator.overseerDept.evaluationLog.peekAll();
+  const sel = document.getElementById('merchant-docket-select');
+  sel.innerHTML = approved.length
+    ? approved.map(d => `<option value="${d.tradeableId}">${d.tradeableLabel}</option>`).join('')
+    : '<option>No hay dockets aprobados</option>';
+  sel.dataset.map = JSON.stringify(Object.fromEntries(approved.map(d => [d.tradeableId, d])));
+
+  const orders = orchestrator.merchantDept.activeOrders.peekAll();
+  document.getElementById('orders-list').innerHTML = renderTable(
+    ['ID', 'Label', 'Etapa', 'Batch', 'Valor', 'Acción'],
+    orders.map(o => `<tr>
+      <td><code style="font-family:'DM Mono',monospace;font-size:0.68rem;">${o.tradeableId.substring(0,16)}...</code></td>
+      <td style="font-size:0.8rem;">${o.tradeableLabel}</td>
+      <td>${stageTag(o.currentStageTag)}</td>
+      <td><span class="tag tag-purple">${o.orderBatchCode}</span></td>
+      <td style="color:var(--accent4);">$${o.tradeableValue.toLocaleString()}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="advanceStage('${o.tradeableId}')">→ Avanzar</button>
+        <button class="btn btn-success btn-sm" onclick="invoiceOrder('${o.tradeableId}')">🧾 Facturar</button>
+      </td>
+    </tr>`)
+  );
+
+  const invs = orchestrator.merchantDept.invoiceRegistry.peekAll();
+  document.getElementById('invoices-list').innerHTML = renderTable(
+    ['ID Factura', 'Orden', 'Monto', 'Cobrador', 'Fecha'],
+    invs.map(i => `<tr>
+      <td><code style="font-family:'DM Mono',monospace;font-size:0.72rem;">${i.ledgerId}</code></td>
+      <td><code style="font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted);">${i.boundOrderId.substring(0,16)}...</code></td>
+      <td style="color:var(--accent4);">$${i.invoiceAmount.toLocaleString()}</td>
+      <td>${i.paymentCollectedBy}</td>
+      <td style="color:var(--muted);font-size:0.78rem;">${i.ledgerClosedAt}</td>
+    </tr>`)
+  );
+  document.getElementById('total-revenue').textContent = '$' + orchestrator.merchantDept.getTotalRevenue().toLocaleString();
+}
+function forgeOrder() {
+  const sel = document.getElementById('merchant-docket-select');
+  const warehouse = document.getElementById('merchant-warehouse').value.trim();
+  const mapRaw = sel.dataset.map;
+  if (!mapRaw || !warehouse) { toast('⚠️ Completa todos los campos'); return; }
+  const docketMap = JSON.parse(mapRaw);
+  const docket = docketMap[sel.value];
+  if (!docket) { toast('⚠️ No hay dockets aprobados'); return; }
+  orchestrator.merchantDept.receiveQuotation(docket);
+  const order = orchestrator.merchantDept.forgeOrder(docket, warehouse);
+  orchestrator.receiverDept.registerAwaitingOrder(order);
+  document.getElementById('merchant-warehouse').value = '';
+  refreshMerchant();
+  refreshReceiver();
+  toast(`📦 Orden forjada: ${order.orderBatchCode}`);
+}
+function advanceStage(orderId) {
+  const order = orchestrator.merchantDept.advanceOrderStage(orderId);
+  if (order) toast(`🔄 Etapa avanzada → ${order.currentStageTag}`);
+  refreshMerchant();
+}
+function invoiceOrder(orderId) {
+  const order = orchestrator.merchantDept.activeOrders.huntItem(o => o.tradeableId === orderId);
+  if (order) {
+    orchestrator.merchantDept.registerInvoice(order, 'AgenteCobrador01');
+    toast('🧾 Factura registrada');
+    refreshMerchant();
+  }
+}
+
+// ─────────────────────────────────────────────
+// RECEIVER
+// ─────────────────────────────────────────────
+function refreshReceiver() {
+  const awaiting = orchestrator.receiverDept.awaitingDeliveries.peekAll();
+  const sel = document.getElementById('receiver-order-select');
+  sel.innerHTML = awaiting.length
+    ? awaiting.map(o => `<option value="${o.tradeableId}">${o.tradeableLabel}</option>`).join('')
+    : '<option>No hay órdenes en espera</option>';
+  sel.dataset.map = JSON.stringify(Object.fromEntries(awaiting.map(o => [o.tradeableId, o])));
+
+  document.getElementById('awaiting-list').innerHTML = renderTable(
+    ['ID', 'Label', 'Bodega'],
+    awaiting.map(o => `<tr>
+      <td><code style="font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted);">${o.tradeableId.substring(0,16)}...</code></td>
+      <td style="font-size:0.8rem;">${o.tradeableLabel}</td>
+      <td>${o.destinationWarehouse}</td>
+    </tr>`)
+  );
+
+  const manifests = orchestrator.receiverDept.completedManifests.peekAll();
+  document.getElementById('manifests-list').innerHTML = renderTable(
+    ['Manifiesto', 'Agente', 'Condición', 'Fecha'],
+    manifests.map(m => {
+      const condMap = { intact: 'tag-green', damaged: 'tag-red', partial: 'tag-amber' };
+      return `<tr>
+        <td><code style="font-family:'DM Mono',monospace;font-size:0.72rem;">${m.manifestId}</code></td>
+        <td>${m.receivingAgentCode}</td>
+        <td><span class="tag ${condMap[m.conditionReport]}">${m.conditionReport}</span></td>
+        <td style="color:var(--muted);font-size:0.78rem;">${m.receivedAt}</td>
+      </tr>`;
+    })
+  );
+}
+function confirmReceipt() {
+  const sel       = document.getElementById('receiver-order-select');
+  const agentCode = document.getElementById('receiver-agent').value.trim();
+  const condition = document.getElementById('receiver-condition').value;
+  const mapRaw    = sel.dataset.map;
+  if (!mapRaw || !agentCode) { toast('⚠️ Completa todos los campos'); return; }
+  const orderMap = JSON.parse(mapRaw);
+  const order = orderMap[sel.value];
+  if (!order) { toast('⚠️ No hay órdenes en espera'); return; }
+  const manifest = orchestrator.receiverDept.confirmReceipt(order, agentCode, condition);
+  document.getElementById('receiver-agent').value = '';
+  refreshReceiver();
+  toast(`✔️ Entrega confirmada: ${manifest.manifestId}`);
+}
+
+// ─────────────────────────────────────────────
+// LIST OPS
+// ─────────────────────────────────────────────
+function refreshStats() {
+  document.getElementById('stat-req-total').textContent = '$' + orchestrator.shippingDept.getTotalRequisitionValue().toLocaleString();
+  const ordTotal = orchestrator.merchantDept.activeOrders.reduceVault((s, o) => s + o.tradeableValue, 0);
+  document.getElementById('stat-ord-total').textContent = '$' + ordTotal.toLocaleString();
+  document.getElementById('stat-inv-total').textContent = '$' + orchestrator.merchantDept.getTotalRevenue().toLocaleString();
+  document.getElementById('stat-approval').textContent  = orchestrator.overseerDept.getApprovalRate() + '%';
+  const finalized = orchestrator.merchantDept.getOrdersByStage('finalized').length;
+  document.getElementById('stat-finalized').textContent = finalized;
+}
+function huntItems() {
+  const q = document.getElementById('search-query').value.trim().toLowerCase();
+  const results = [];
+  orchestrator.shippingDept.pendingRequisitions.peekAll().forEach(r => {
+    if (r.tradeableId.toLowerCase().includes(q) || r.tradeableLabel.toLowerCase().includes(q))
+      results.push(`<span class="tag tag-cyan">REQ</span> ${r.tradeableId} — ${r.tradeableLabel}`);
+  });
+  orchestrator.brokerDept.rfqQueue.peekAll().forEach(d => {
+    if (d.tradeableId.toLowerCase().includes(q) || d.tradeableLabel.toLowerCase().includes(q))
+      results.push(`<span class="tag tag-purple">QD</span> ${d.tradeableId} — ${d.tradeableLabel}`);
+  });
+  orchestrator.merchantDept.activeOrders.peekAll().forEach(o => {
+    if (o.tradeableId.toLowerCase().includes(q) || o.tradeableLabel.toLowerCase().includes(q))
+      results.push(`<span class="tag tag-green">ORD</span> ${o.tradeableId} — ${o.tradeableLabel}`);
+  });
+  document.getElementById('search-results').innerHTML = results.length
+    ? results.map(r => `<div style="font-family:'DM Mono',monospace;font-size:0.75rem;padding:4px 0;border-bottom:1px solid var(--border);">${r}</div>`).join('')
+    : emptyState('Sin resultados para: ' + q);
+  toast(`🔍 huntItem() → ${results.length} resultado(s)`);
+}
+function mapOrderLabels() {
+  const labels = orchestrator.merchantDept.activeOrders.mapVault(o => o.tradeableLabel);
+  document.getElementById('map-result').innerHTML = labels.length
+    ? labels.map((l, i) => `<div>[${i}] ${l}</div>`).join('')
+    : 'Lista vacía';
+  toast(`🗂️ mapVault() → ${labels.length} label(s)`);
+}
+function sortByValue() {
+  orchestrator.shippingDept.pendingRequisitions.sortVault((a, b) => b.tradeableValue - a.tradeableValue);
+  const sorted = orchestrator.shippingDept.pendingRequisitions.peekAll();
+  document.getElementById('sort-result').innerHTML = renderTable(
+    ['Posición', 'Label', 'Valor'],
+    sorted.map((r, i) => `<tr><td style="color:var(--accent);font-weight:700;">#${i+1}</td><td>${r.tradeableLabel}</td><td style="color:var(--accent4);">$${r.tradeableValue.toLocaleString()}</td></tr>`)
+  );
+  toast('🔀 sortVault() ejecutado: mayor → menor valor');
+}
+function filterByStage() {
+  const stage = document.getElementById('filter-stage').value;
+  const filtered = orchestrator.merchantDept.getOrdersByStage(stage);
+  document.getElementById('filter-result').innerHTML = renderTable(
+    ['ID', 'Label', 'Batch'],
+    filtered.map(o => `<tr>
+      <td><code style="font-family:'DM Mono',monospace;font-size:0.68rem;">${o.tradeableId.substring(0,18)}...</code></td>
+      <td>${o.tradeableLabel}</td>
+      <td><span class="tag tag-purple">${o.orderBatchCode}</span></td>
+    </tr>`)
+  );
+  toast(`⚙️ filterVault() → ${filtered.length} orden(es) en etapa: ${stage}`);
+}
+function spliceRequisition() {
+  const id = document.getElementById('splice-id').value.trim();
+  const all = orchestrator.shippingDept.pendingRequisitions.peekAll();
+  const idx = all.findIndex(r => r.tradeableId === id);
+  const el = document.getElementById('splice-result');
+  if (idx === -1) {
+    el.style.color = 'var(--accent2)';
+    el.textContent = '⚠️ ID no encontrado en la lista';
+    return;
+  }
+  orchestrator.shippingDept.pendingRequisitions.spliceRemove(idx);
+  el.style.color = 'var(--accent4)';
+  el.textContent = `✅ spliceRemove(${idx}) ejecutado → elemento eliminado`;
+  document.getElementById('splice-id').value = '';
+  toast('🗑️ Requisición eliminada de la lista');
+}
+
+// ─────────────────────────────────────────────
+// SIMULATION
+// ─────────────────────────────────────────────
+const products = ["Laptops HP Pavilion","Monitores Samsung 27","Sillas Ergonómicas","Teclados Mecánicos","Cámaras Web Logitech"];
+const vendors  = ["TechCorp SAS","DigitalPro Ltda","ElectroCo SA","ByteStore SAS","NexusTech"];
+
+function appendLog(msg, type='') {
+  const log = document.getElementById('sim-log');
+  const el = document.createElement('div');
+  el.className = `log-entry ${type}`;
+  el.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  log.querySelector('.log-empty') && log.querySelector('.log-empty').remove();
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+}
+
+function runSimulation() {
+  const prod = products[Math.floor(Math.random() * products.length)];
+  const val  = Math.floor(Math.random() * 8000000) + 500000;
+  const vend = vendors[Math.floor(Math.random() * vendors.length)];
+  appendLog(`── Iniciando ciclo completo ──`, 'warn');
+  const logs = orchestrator.runFullCycleDemo(prod, val, vend);
+  logs.forEach(l => appendLog(l));
+  appendLog(`── Ciclo completado exitosamente ──`, 'warn');
+  refreshDashboard();
+  toast('▶️ Simulación completada');
+}
+function runMultipleSimulations() {
+  appendLog(`══ Ejecutando 5 simulaciones ══`, 'warn');
+  for (let i = 0; i < 5; i++) {
+    const prod = products[Math.floor(Math.random() * products.length)];
+    const val  = Math.floor(Math.random() * 6000000) + 300000;
+    const vend = vendors[Math.floor(Math.random() * vendors.length)];
+    const logs = orchestrator.runFullCycleDemo(prod, val, vend);
+    logs.forEach(l => appendLog(l));
+  }
+  appendLog(`══ 5 ciclos completados ══`, 'warn');
+  refreshDashboard();
+  toast('⚡ 5 simulaciones ejecutadas');
+}
+function clearAll() {
+  const o = orchestrator;
+  o.shippingDept.pendingRequisitions.purgeVault();
+  o.shippingDept.dispatchedManifests.purgeVault();
+  o.brokerDept.rfqQueue.purgeVault();
+  o.brokerDept.processedDockets.purgeVault();
+  o.overseerDept.pendingStamps.purgeVault();
+  o.overseerDept.evaluationLog.purgeVault();
+  o.overseerDept.rejectionLog.purgeVault();
+  o.merchantDept.incomingQuotations.purgeVault();
+  o.merchantDept.activeOrders.purgeVault();
+  o.merchantDept.invoiceRegistry.purgeVault();
+  o.receiverDept.awaitingDeliveries.purgeVault();
+  o.receiverDept.completedManifests.purgeVault();
+  document.getElementById('sim-log').innerHTML = '<div class="log-empty"><div class="ico">⚡</div>Sistema reiniciado. Listo para nueva simulación...</div>';
+  refreshDashboard();
+  toast('🗑️ Sistema limpiado completamente');
+}
+
+// Init
+refreshDashboard();
+</script>
+</body>
+</html>
